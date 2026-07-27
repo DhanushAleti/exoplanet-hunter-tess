@@ -1,20 +1,21 @@
-## 6. Candidate catalog
+## Project overview
 
-The script `src/hunt.py` logs every run to `results/candidates.csv` with the fields:
+This project implements a laptop-only pipeline for hunting transiting exoplanets in
+NASA TESS data. Using the Lightkurve Python library, it pulls light curves directly
+from the MAST archive, flattens and cleans the data, and then applies a Box Least
+Squares (BLS) periodogram to search for repeating box-shaped dips in stellar
+brightness.
 
-- `star`: target name used with Lightkurve.
-- `tic_id`: TESS Input Catalog identifier from the light-curve metadata.
-- `period_days`: best-fit orbital period from the BLS search.
-- `depth`: fractional transit depth (dimensionless), where 0.001 corresponds to a 0.1% dip.
-- `power`: BLS power score for the strongest repeating schedule.
-- `note`: status flag (e.g., `ok`, `no_data`).
+The pipeline is validated by re-discovering the known planet Pi Mensae c, using
+its TESS light curve to recover a strong, repeating transit signal and a radius
+estimate that matches published values within a few percent. The same logic is
+then exposed as a command-line script (`src/hunt.py`) and a batch runner
+(`src/batch_search.py`) which scan multiple target stars and log results to
+`results/candidates.csv`, including TIC ID, orbital period, transit depth, and
+BLS power score.
 
-A sample of the current catalog includes:
-
-- Pi Mensae (TIC 261136679), period ≈ 13.7 days, depth ≈ 0.00094, high BLS power.
-- HD 63433 (TIC 130181866), period ≈ 7.11 days, very shallow depth and moderate power.
-- AU Mic (TIC 441420236), period ≈ 14.46 days, deeper 0.0027 transit depth and high power.
-
-This table acts as a starting point for a methods-style project: selecting stars,
-running a standardized search, and evaluating which targets justify deeper vetting
-using the notebook’s visual checks and external catalogs (ExoFOP-TESS, NASA Exoplanet Archive).
+Because it operates directly on public space telescope data and produces a
+structured catalog of candidate signals, this project is suitable as a methods-
+style research piece for coursework, science fairs, or as part of a portfolio
+demonstrating capability in scientific data processing and astrophysical signal
+analysis.
