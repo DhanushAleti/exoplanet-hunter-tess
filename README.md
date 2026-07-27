@@ -24,11 +24,24 @@ signals into a CSV catalog.
   - Appends results to `results/candidates.csv` with columns:
     `star, tic_id, period_days, depth, power, note`.
 
+- **Batch survey**  
+  `src/batch_search.py` reads a list of target stars from `data/targets.txt`, runs `hunt()`
+  on each one, and grows the `results/candidates.csv` catalog in a reproducible way.
+
 - **Results catalog**  
   `results/candidates.csv` currently includes entries such as:
   - Pi Mensae (TIC 261136679) with a strong repeating transit signal.
   - HD 63433 (TIC 130181866) with a shallow but coherent dip.
   - AU Mic (TIC 441420236) with a deeper candidate transit.
+  - Targets with `note = no_data` where TESS does not have suitable light curves.
+
+## Screenshot
+
+Below is the Streamlit interface running the hunt on Pi Mensae. The app shows
+the star name, TIC ID, best-fit period, transit depth, BLS power score, and a
+folded transit plot built from real TESS data.
+
+![Streamlit app for Pi Mensae](images/streamlit_pi_mensae.png)
 
 ## Why this matters
 
@@ -46,7 +59,7 @@ Create a virtual environment and install dependencies:
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install lightkurve numpy
+pip install lightkurve numpy streamlit
 ```
 
 Then run the hunter on any TESS target whose name resolves via Lightkurve:
@@ -59,9 +72,19 @@ python src/hunt.py "AU Mic"
 
 Each run will append a row to `results/candidates.csv`.
 
+## How to run the Streamlit app
+
+With the same virtual environment activated:
+
+```bash
+streamlit run app.py
+```
+
+This will open a local web app where you can enter a star name, run the hunt,
+see the key numbers (period, depth, power), and view the folded transit plot.
+
 ## Planned additions
 
-- `src/batch_search.py` to run `hunt()` over a list of stars.
 - More vetting helpers as standalone functions (secondary eclipse, odd/even).
-- A small report in `docs/methods.md` summarizing a search over 20–30 stars.
-- Optional Streamlit front-end to visualize BLS and folded transits interactively.
+- A small report in `docs/methods.md` summarizing a search over a larger set of stars.
+- Optional extensions for ML-based classification of candidate signals.
