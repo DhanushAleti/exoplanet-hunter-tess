@@ -1,9 +1,14 @@
+import os
+import csv
 import lightkurve as lk
 import numpy as np
 
 
+RESULTS_PATH = os.path.join(os.path.dirname(__file__), "..", "results", "candidates.csv")
+
+
 def hunt(star: str, min_period: float = 0.5, max_period: float = 15.0):
-    """Run a simple transit search for a given star using TESS light curves."""
+    """Run a simple transit search for a given star using TESS light curves and log results."""
 
     # 1. Search SPOC 2-minute cadence data
     search = lk.search_lightcurve(star, author="SPOC", exptime=120)
@@ -12,6 +17,7 @@ def hunt(star: str, min_period: float = 0.5, max_period: float = 15.0):
         search = lk.search_lightcurve(star, author="QLP")
     if len(search) == 0:
         print(f"No TESS data for {star}, try another star.")
+        log_row(star, tic_id="none", period=None, depth=None, power=None, note="no_data")
         return None
 
     # 3. Download and stitch first three sectors
@@ -30,12 +36,23 @@ def hunt(star: str, min_period: float = 0.5, max_period: float = 15.0):
     depth = bls.depth_at_max_power
     power = bls.max_power
 
-    # 6. Print summary
     tic_id = lc.meta.get("TICID", "unknown")
+
+    # 6. Print summary
     print(f"Star: {star} | TIC: {tic_id}")
     print(f"Best period: {period:.4f} days")
     print(f"Depth: {depth:.5f} ({depth * 100:.3f} percent)")
     print(f"Power score: {power:.4f}")
+
+    # 7. Log result to CSV
+    log_row(
+        star=star,
+        tic_id=str(tic_id),
+        period=float(period),
+        depth=float(depth),
+        power=float(power),
+        note="ok",
+    )
 
     return {
         "star": star,
@@ -51,6 +68,20 @@ def hunt(star: str, min_period: float = 0.5, max_period: float = 15.0):
     }
 
 
+def log_row(star: str, tic_id: str, period, depth, power, note: str):
+    """Append one row to results/candidates.csv, creating header if needed."""
+
+    os.makedirs(os.path.join(os.path.dirname(__file__), "..", "results"), exist_ok=True)
+
+    file_exists = os.path.isfile(RESULTS_PATH)
+
+    with open(RESULTS_PATH, mode="a", newline="") as f:
+        writer = csv.writer(f)
+        if not file_exists:
+            writer.writerow(["star", "tic_id", "period_days", "depth", "power", "note"])
+        writer.writerow([star, tic_id, period, depth, power, note])
+
+
 if __name__ == "__main__":
     import sys
 
@@ -59,7 +90,4 @@ if __name__ == "__main__":
         sys.exit(1)
 
     star_name = " ".join(sys.argv[1:])
-    result = hunt(star_name)
-
-    if result is None:
-        sys.exit(0)
+    hunt(star_name)
